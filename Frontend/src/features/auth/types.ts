@@ -7,20 +7,21 @@ export const USER_ROLES: readonly UserRole[] = [
   'Public',
 ] as const
 
-export interface StoredUser {
-  id: string
+export interface AuthUser {
+  id: number
   name: string
   email: string
-  password: string
   role: UserRole
-  createdAt: string
+  phone?: string | null
+  adminDepartment?: string | null
+  companyName?: string | null
+  occupation?: string | null
+  city?: string | null
 }
 
-export interface AuthUser {
-  id: string
-  name: string
-  email: string
-  role: UserRole
+export interface AuthResponse {
+  token: string
+  user: AuthUser
 }
 
 export interface LoginPayload {
@@ -34,6 +35,11 @@ export interface RegisterPayload {
   password: string
   confirmPassword: string
   role: UserRole
+  phone: string
+  adminDepartment?: string
+  companyName?: string
+  occupation?: string
+  city?: string
 }
 
 export const ROLE_ROUTE_MAP: Record<UserRole, string> = {

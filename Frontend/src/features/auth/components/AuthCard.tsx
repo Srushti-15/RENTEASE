@@ -20,49 +20,68 @@ export function AuthCard({ onAuthenticated }: AuthCardProps) {
   const { login, register } = useAuth()
   const [mode, setMode] = useState<AuthMode>('login')
   const [error, setError] = useState<string | null>(null)
+  const [isSubmitting, setIsSubmitting] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
 
   // Login fields
   const [loginEmail, setLoginEmail] = useState('')
   const [loginPassword, setLoginPassword] = useState('')
 
-  // Sign-in (create account) fields
+  // Sign-in (create account) fields: role selected first
+  const [role, setRole] = useState<UserRole>('Owner')
   const [name, setName] = useState('')
   const [signInEmail, setSignInEmail] = useState('')
+  const [phone, setPhone] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [role, setRole] = useState<UserRole>('Tenant')
+
+  // Role-specific fields stored in Oracle DB
+  const [adminDepartment, setAdminDepartment] = useState('')
+  const [companyName, setCompanyName] = useState('')
+  const [occupation, setOccupation] = useState('')
+  const [city, setCity] = useState('')
 
   const switchMode = (nextMode: AuthMode) => {
     setMode(nextMode)
     setError(null)
   }
 
-  const handleLoginSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleLoginSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
+    setIsSubmitting(true)
     try {
-      const user = login({ email: loginEmail, password: loginPassword })
+      const user = await login({ email: loginEmail, password: loginPassword })
       onAuthenticated(user)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to login.')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
-  const handleSignInSubmit = (e: FormEvent<HTMLFormElement>) => {
+  const handleSignInSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault()
     setError(null)
+    setIsSubmitting(true)
     try {
-      const user = register({
+      const user = await register({
         name,
         email: signInEmail,
         password,
         confirmPassword,
         role,
+        phone,
+        adminDepartment: role === 'Admin' ? adminDepartment : undefined,
+        companyName: role === 'Owner' ? companyName : undefined,
+        occupation: role === 'Tenant' ? occupation : undefined,
+        city: role !== 'Admin' ? city : undefined,
       })
       onAuthenticated(user)
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unable to create account.')
+    } finally {
+      setIsSubmitting(false)
     }
   }
 
@@ -77,7 +96,7 @@ export function AuthCard({ onAuthenticated }: AuthCardProps) {
           <p className="auth-card__subtitle">
             {mode === 'login'
               ? 'Welcome back. Sign in to your rental portal.'
-              : 'Create your account and access your role panel.'}
+              : 'Select your role first, then complete your details.'}
           </p>
         </div>
       </div>
@@ -147,8 +166,12 @@ export function AuthCard({ onAuthenticated }: AuthCardProps) {
             </div>
           </div>
 
-          <button type="submit" className="auth-submit-btn">
-            Login
+          <button
+            type="submit"
+            className="auth-submit-btn"
+            disabled={isSubmitting}
+          >
+            {isSubmitting ? 'Logging in...' : 'Login'}
           </button>
 
           <p className="auth-card__footer">
@@ -165,16 +188,64 @@ export function AuthCard({ onAuthenticated }: AuthCardProps) {
       ) : (
         <form className="auth-card__form" onSubmit={handleSignInSubmit} noValidate>
           <div className="auth-field">
-            <label htmlFor="signin-name">Full Name</label>
-            <input
-              id="signin-name"
-              type="text"
-              placeholder="Alex Morgan"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              autoComplete="name"
-              required
-            />
+            <div className="auth-role-header">
+              <span>1. Select Role</span>
+              <button
+                type="button"
+                className="auth-link-btn auth-link-btn--small"
+                onClick={() => setShowPassword((prev) => !prev)}
+              >
+                {showPassword ? 'Hide passwords' : 'Show passwords'}
+              </button>
+            </div>
+            <div className="auth-role-grid" role="radiogroup" aria-label="Role">
+              {USER_ROLES.map((item) => (
+                <button
+                  key={item}
+                  type="button"
+                  role="radio"
+                  aria-checked={role === item}
+                  className={`auth-role-option ${role === item ? 'is-selected' : ''}`}
+                  onClick={() => {
+                    setRole(item)
+                    setError(null)
+                  }}
+                >
+                  <span className="auth-role-option__name">{item}</span>
+                  <span className="auth-role-option__desc">
+                    {ROLE_DESCRIPTIONS[item]}
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <div className="auth-field-row">
+            <div className="auth-field">
+              <label htmlFor="signin-name">Full Name</label>
+              <input
+                id="signin-name"
+                type="text"
+                placeholder="Alex Morgan"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                autoComplete="name"
+                required
+              />
+            </div>
+
+            <div className="auth-field">
+              <label htmlFor="signin-phone">Phone Number</label>
+              <input
+                id="signin-phone"
+                type="tel"
+                placeholder="+91 9876543210"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                autoComplete="tel"
+                required
+              />
+            </div>
           </div>
 
           <div className="auth-field">
@@ -189,6 +260,88 @@ export function AuthCard({ onAuthenticated }: AuthCardProps) {
               required
             />
           </div>
+
+          {role === 'Admin' && (
+            <div className="auth-field">
+              <label htmlFor="signin-admin-dept">Admin Department / Code</label>
+              <input
+                id="signin-admin-dept"
+                type="text"
+                placeholder="e.g. Operations / ADM-01"
+                value={adminDepartment}
+                onChange={(e) => setAdminDepartment(e.target.value)}
+                required
+              />
+            </div>
+          )}
+
+          {role === 'Owner' && (
+            <div className="auth-field-row">
+              <div className="auth-field">
+                <label htmlFor="signin-company">Property / Company Name</label>
+                <input
+                  id="signin-company"
+                  type="text"
+                  placeholder="e.g. Sunrise Bungalows"
+                  value={companyName}
+                  onChange={(e) => setCompanyName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="signin-owner-city">Property City</label>
+                <input
+                  id="signin-owner-city"
+                  type="text"
+                  placeholder="e.g. Pune"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+          )}
+
+          {role === 'Tenant' && (
+            <div className="auth-field-row">
+              <div className="auth-field">
+                <label htmlFor="signin-occupation">Occupation</label>
+                <input
+                  id="signin-occupation"
+                  type="text"
+                  placeholder="e.g. Software Engineer"
+                  value={occupation}
+                  onChange={(e) => setOccupation(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="auth-field">
+                <label htmlFor="signin-tenant-city">Preferred City</label>
+                <input
+                  id="signin-tenant-city"
+                  type="text"
+                  placeholder="e.g. Pune"
+                  value={city}
+                  onChange={(e) => setCity(e.target.value)}
+                  required
+                />
+              </div>
+            </div>
+          )}
+
+          {role === 'Public' && (
+            <div className="auth-field">
+              <label htmlFor="signin-public-city">City</label>
+              <input
+                id="signin-public-city"
+                type="text"
+                placeholder="e.g. Pune"
+                value={city}
+                onChange={(e) => setCity(e.target.value)}
+                required
+              />
+            </div>
+          )}
 
           <div className="auth-field-row">
             <div className="auth-field">
@@ -218,38 +371,14 @@ export function AuthCard({ onAuthenticated }: AuthCardProps) {
             </div>
           </div>
 
-          <div className="auth-field">
-            <div className="auth-role-header">
-              <span>Select Role</span>
-              <button
-                type="button"
-                className="auth-link-btn auth-link-btn--small"
-                onClick={() => setShowPassword((prev) => !prev)}
-              >
-                {showPassword ? 'Hide passwords' : 'Show passwords'}
-              </button>
-            </div>
-            <div className="auth-role-grid" role="radiogroup" aria-label="Role">
-              {USER_ROLES.map((item) => (
-                <button
-                  key={item}
-                  type="button"
-                  role="radio"
-                  aria-checked={role === item}
-                  className={`auth-role-option ${role === item ? 'is-selected' : ''}`}
-                  onClick={() => setRole(item)}
-                >
-                  <span className="auth-role-option__name">{item}</span>
-                  <span className="auth-role-option__desc">
-                    {ROLE_DESCRIPTIONS[item]}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <button type="submit" className="auth-submit-btn">
-            Create Account
+          <button
+            type="submit"
+            className="auth-submit-btn"
+            disabled={isSubmitting}
+          >
+            {isSubmitting
+              ? 'Creating Account...'
+              : `Create ${role} Account`}
           </button>
 
           <p className="auth-card__footer">

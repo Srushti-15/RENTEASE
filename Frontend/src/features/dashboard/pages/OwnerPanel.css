@@ -1,0 +1,219 @@
+.property-form-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+  max-width: 920px;
+}
+
+.property-form-card__header {
+  margin-bottom: 20px;
+}
+
+.property-form-card__header h2 {
+  margin: 0 0 4px;
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.property-form-card__header p {
+  margin: 0;
+  font-size: 13.5px;
+  color: #64748b;
+}
+
+.property-form__banner {
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  font-weight: 500;
+  margin-bottom: 16px;
+}
+
+.property-form__banner--error {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+}
+
+.property-form__banner--success {
+  background: #f0fdfa;
+  border: 1px solid #99f6e4;
+  color: #0f766e;
+}
+
+.property-form__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.property-form__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.property-form__field--full {
+  grid-column: 1 / -1;
+}
+
+.property-form__field label {
+  font-size: 13px;
+  font-weight: 600;
+  color: #334155;
+}
+
+.property-form__field input,
+.property-form__field select,
+.property-form__field textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.property-form__field input:focus,
+.property-form__field select:focus,
+.property-form__field textarea:focus {
+  border-color: #0f766e;
+  box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.14);
+}
+
+.property-facilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.property-facility-pill {
+  padding: 7px 12px;
+  border-radius: 999px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.property-facility-pill.is-selected {
+  border-color: #0f766e;
+  background: rgba(15, 118, 110, 0.12);
+  color: #0f766e;
+  font-weight: 600;
+}
+
+.property-upload-box {
+  border: 1.5px dashed #94a3b8;
+  border-radius: 12px;
+  padding: 16px;
+  background: #f8fafc;
+}
+
+.property-upload-box input[type='file'] {
+  border: none;
+  padding: 0;
+  background: transparent;
+}
+
+.property-preview-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.property-preview-item {
+  position: relative;
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  aspect-ratio: 4 / 3;
+  background: #e2e8f0;
+}
+
+.property-preview-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.property-preview-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: none;
+  background: rgba(15, 23, 42, 0.78);
+  color: #ffffff;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.property-form__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.property-btn {
+  padding: 10px 20px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.property-btn--save {
+  border: 1px solid #0f766e;
+  background: #ffffff;
+  color: #0f766e;
+}
+
+.property-btn--save:hover {
+  background: #f0fdfa;
+}
+
+.property-btn--submit {
+  border: none;
+  background: linear-gradient(135deg, #0f766e, #0d9488);
+  color: #ffffff;
+  box-shadow: 0 6px 16px rgba(15, 118, 110, 0.24);
+}
+
+.property-btn--submit:hover:not(:disabled) {
+  filter: brightness(1.05);
+}
+
+.property-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .property-form-card {
+    padding: 18px 16px;
+  }
+
+  .property-form__grid {
+    grid-template-columns: 1fr;
+  }
+}

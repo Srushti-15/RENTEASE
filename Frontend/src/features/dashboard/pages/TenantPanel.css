@@ -1,0 +1,187 @@
+.tenant-search-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.tenant-search-input {
+  flex: 1;
+  min-width: 240px;
+  padding: 10px 14px;
+  border-radius: 10px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 14px;
+  outline: none;
+}
+
+.tenant-search-input:focus {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px rgba(124, 58, 237, 0.14);
+}
+
+.tenant-refresh-btn {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid #7c3aed;
+  background: #ffffff;
+  color: #7c3aed;
+  font-size: 13.5px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tenant-refresh-btn:hover {
+  background: #f5f3ff;
+}
+
+.tenant-property-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 20px;
+}
+
+.tenant-property-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.tenant-property-gallery {
+  background: #0f172a;
+}
+
+.tenant-property-main-img {
+  width: 100%;
+  height: 210px;
+  object-fit: cover;
+  display: block;
+}
+
+.tenant-property-thumbs {
+  display: flex;
+  gap: 6px;
+  padding: 8px;
+  background: #1e293b;
+  overflow-x: auto;
+}
+
+.tenant-property-thumb {
+  width: 54px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 6px;
+  overflow: hidden;
+  cursor: pointer;
+  flex-shrink: 0;
+  background: transparent;
+}
+
+.tenant-property-thumb.is-active {
+  border-color: #a78bfa;
+}
+
+.tenant-property-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tenant-property-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.tenant-property-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.tenant-property-type {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f5f3ff;
+  color: #7c3aed;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tenant-property-rent {
+  font-size: 18px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.tenant-property-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.tenant-property-location {
+  margin: 0;
+  font-size: 13.5px;
+  color: #475569;
+}
+
+.tenant-property-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 12.5px;
+  color: #334155;
+}
+
+.tenant-property-specs span {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-weight: 600;
+}
+
+.tenant-property-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.tenant-property-facilities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tenant-property-facilities span {
+  padding: 3px 9px;
+  border-radius: 999px;
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #334155;
+  font-size: 12px;
+}
+
+.tenant-property-owner {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid #e2e8f0;
+  font-size: 12.5px;
+  color: #475569;
+}

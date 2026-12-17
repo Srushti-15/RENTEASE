@@ -10,30 +10,35 @@ import type {
   LoginPayload,
   RegisterPayload,
 } from '../features/auth/types'
+import { getStoredToken } from '../services/storage/authStorage'
 import { AuthContext } from './authContextValue'
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(() => getCurrentUser())
+  const [token, setToken] = useState<string | null>(() => getStoredToken())
 
-  const login = (payload: LoginPayload): AuthUser => {
-    const authenticated = loginUser(payload)
-    setUser(authenticated)
-    return authenticated
+  const login = async (payload: LoginPayload): Promise<AuthUser> => {
+    const auth = await loginUser(payload)
+    setToken(auth.token)
+    setUser(auth.user)
+    return auth.user
   }
 
-  const register = (payload: RegisterPayload): AuthUser => {
-    const created = registerUser(payload)
-    setUser(created)
-    return created
+  const register = async (payload: RegisterPayload): Promise<AuthUser> => {
+    const auth = await registerUser(payload)
+    setToken(auth.token)
+    setUser(auth.user)
+    return auth.user
   }
 
   const logout = () => {
     logoutUser()
+    setToken(null)
     setUser(null)
   }
 
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, token, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )

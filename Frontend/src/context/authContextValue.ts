@@ -7,8 +7,9 @@ import type {
 
 export interface AuthContextValue {
   user: AuthUser | null
-  login: (payload: LoginPayload) => AuthUser
-  register: (payload: RegisterPayload) => AuthUser
+  token: string | null
+  login: (payload: LoginPayload) => Promise<AuthUser>
+  register: (payload: RegisterPayload) => Promise<AuthUser>
   logout: () => void
 }
 

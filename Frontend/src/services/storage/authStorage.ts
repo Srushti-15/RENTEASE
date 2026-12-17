@@ -1,21 +1,22 @@
-import type { AuthUser, StoredUser } from '../../features/auth/types'
+import type { AuthUser } from '../../features/auth/types'
 
-const USERS_KEY = 'rentease_users'
+const TOKEN_KEY = 'rentease_jwt_token'
 const SESSION_KEY = 'rentease_session'
 
-export function getStoredUsers(): StoredUser[] {
+export function getStoredToken(): string | null {
   try {
-    const raw = localStorage.getItem(USERS_KEY)
-    if (!raw) return []
-    const parsed: unknown = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as StoredUser[]) : []
+    return localStorage.getItem(TOKEN_KEY)
   } catch {
-    return []
+    return null
   }
 }
 
-export function saveStoredUsers(users: StoredUser[]): void {
-  localStorage.setItem(USERS_KEY, JSON.stringify(users))
+export function saveStoredToken(token: string | null): void {
+  if (!token) {
+    localStorage.removeItem(TOKEN_KEY)
+    return
+  }
+  localStorage.setItem(TOKEN_KEY, token)
 }
 
 export function getStoredSession(): AuthUser | null {

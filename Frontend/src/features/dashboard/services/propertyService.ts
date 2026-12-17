@@ -1,0 +1,66 @@
+import { API_BASE_URL } from '../../../config/api'
+import { getStoredToken } from '../../../services/storage/authStorage'
+import type { CreatePropertyPayload, PropertyItem } from '../types'
+
+async function parseErrorMessage(response: Response): Promise<string> {
+  try {
+    const data = (await response.json()) as { message?: string }
+    if (data?.message) return data.message
+  } catch {
+    // ignore JSON parse failure
+  }
+  return `Request failed with status ${response.status}.`
+}
+
+function getAuthHeaders(): HeadersInit {
+  const token = getStoredToken()
+  if (!token) {
+    throw new Error('You must be logged in to perform this action.')
+  }
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  }
+}
+
+export async function createProperty(
+  payload: CreatePropertyPayload
+): Promise<PropertyItem> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/properties`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as PropertyItem
+}
+
+export async function fetchAllProperties(): Promise<PropertyItem[]> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/properties`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as PropertyItem[]
+}

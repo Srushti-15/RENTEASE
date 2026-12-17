@@ -1,98 +1,107 @@
+import { API_BASE_URL } from '../../../config/api'
 import {
   getStoredSession,
-  getStoredUsers,
+  getStoredToken,
   saveStoredSession,
-  saveStoredUsers,
+  saveStoredToken,
 } from '../../../services/storage/authStorage'
-import {
-  USER_ROLES,
-  type AuthUser,
-  type LoginPayload,
-  type RegisterPayload,
-  type StoredUser,
+import type {
+  AuthResponse,
+  AuthUser,
+  LoginPayload,
+  RegisterPayload,
+  UserRole,
 } from '../types'
 
-const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+async function parseErrorMessage(response: Response): Promise<string> {
+  try {
+    const data = (await response.json()) as { message?: string }
+    if (data?.message) return data.message
+  } catch {
+    // ignore JSON parse failure
+  }
+  return `Request failed with status ${response.status}.`
+}
 
-function toAuthUser(user: StoredUser): AuthUser {
-  return {
-    id: user.id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
+async function apiFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
   }
 }
 
-export function registerUser(payload: RegisterPayload): AuthUser {
-  const name = payload.name.trim()
-  const email = payload.email.trim().toLowerCase()
-  const { password, confirmPassword, role } = payload
+export async function registerUser(payload: RegisterPayload): Promise<AuthResponse> {
+  const response = await apiFetch(`${API_BASE_URL}/api/auth/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
 
-  if (!name) {
-    throw new Error('Please enter your full name.')
-  }
-  if (!EMAIL_REGEX.test(email)) {
-    throw new Error('Please enter a valid email address.')
-  }
-  if (password.length < 6) {
-    throw new Error('Password must be at least 6 characters long.')
-  }
-  if (password !== confirmPassword) {
-    throw new Error('Passwords do not match.')
-  }
-  if (!USER_ROLES.includes(role)) {
-    throw new Error('Please select a valid role.')
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
   }
 
-  const users = getStoredUsers()
-  if (users.some((u) => u.email.toLowerCase() === email)) {
-    throw new Error('An account with this email already exists. Please login.')
-  }
-
-  const newUser: StoredUser = {
-    id: crypto.randomUUID(),
-    name,
-    email,
-    password,
-    role,
-    createdAt: new Date().toISOString(),
-  }
-
-  saveStoredUsers([...users, newUser])
-  const authUser = toAuthUser(newUser)
-  saveStoredSession(authUser)
-  return authUser
+  const data = (await response.json()) as AuthResponse
+  saveStoredToken(data.token)
+  saveStoredSession(data.user)
+  return data
 }
 
-export function loginUser(payload: LoginPayload): AuthUser {
-  const email = payload.email.trim().toLowerCase()
-  const { password } = payload
+export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
+  const response = await apiFetch(`${API_BASE_URL}/api/auth/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
 
-  if (!EMAIL_REGEX.test(email)) {
-    throw new Error('Please enter a valid email address.')
-  }
-  if (!password) {
-    throw new Error('Please enter your password.')
-  }
-
-  const users = getStoredUsers()
-  const matched = users.find((u) => u.email.toLowerCase() === email)
-
-  if (!matched || matched.password !== password) {
-    throw new Error('Invalid email or password.')
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
   }
 
-  // Role is always derived from the authenticated user's registered account,
-  // preventing users from switching or escalating to another role during login.
-  const authUser = toAuthUser(matched)
-  saveStoredSession(authUser)
-  return authUser
+  const data = (await response.json()) as AuthResponse
+  saveStoredToken(data.token)
+  saveStoredSession(data.user)
+  return data
+}
+
+export async function fetchRolePanelInfo(
+  role: UserRole
+): Promise<{ panel: string; message: string; user: AuthUser }> {
+  const token = getStoredToken()
+  if (!token) {
+    throw new Error('Missing authentication token.')
+  }
+
+  const response = await apiFetch(
+    `${API_BASE_URL}/api/panels/${role.toLowerCase()}`,
+    {
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    }
+  )
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as {
+    panel: string
+    message: string
+    user: AuthUser
+  }
 }
 
 export function logoutUser(): void {
+  saveStoredToken(null)
   saveStoredSession(null)
 }
 
 export function getCurrentUser(): AuthUser | null {
+  const token = getStoredToken()
+  if (!token) return null
   return getStoredSession()
 }
