@@ -41,6 +41,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/panels/public/**").hasRole("PUBLIC")
                         .requestMatchers(HttpMethod.POST, "/api/properties").hasRole("OWNER")
                         .requestMatchers(HttpMethod.GET, "/api/properties").authenticated()
+                        .requestMatchers("/api/wishlist/**").hasRole("TENANT")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -3,7 +3,13 @@ import {
   SidebarPanelLayout,
   type SidebarMenuItem,
 } from '../components/SidebarPanelLayout'
-import { fetchAllProperties } from '../services/propertyService'
+import {
+  addToWishlist,
+  fetchAllProperties,
+  fetchWishlist,
+  fetchWishlistIds,
+  removeFromWishlist,
+} from '../services/propertyService'
 import type { PropertyItem } from '../types'
 import './TenantPanel.css'
 
@@ -17,7 +23,33 @@ const TENANT_MENU_ITEMS: readonly SidebarMenuItem[] = [
   { id: 'logout', label: 'Logout' },
 ] as const
 
-function PropertyCard({ property }: { property: PropertyItem }) {
+function HeartIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width="19"
+      height="19"
+      viewBox="0 0 24 24"
+      fill={filled ? 'currentColor' : 'none'}
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+    </svg>
+  )
+}
+
+function PropertyCard({
+  property,
+  isWishlisted,
+  onToggleWishlist,
+}: {
+  property: PropertyItem
+  isWishlisted: boolean
+  onToggleWishlist: (property: PropertyItem) => void
+}) {
   const [selectedImageIdx, setSelectedImageIdx] = useState(0)
   const images = property.images ?? []
   const activeImage = images[selectedImageIdx] ?? images[0]
@@ -26,6 +58,21 @@ function PropertyCard({ property }: { property: PropertyItem }) {
     <article className="tenant-property-card">
       {activeImage && (
         <div className="tenant-property-gallery">
+          <button
+            type="button"
+            className={`tenant-wishlist-btn ${isWishlisted ? 'is-saved' : ''}`}
+            onClick={() => onToggleWishlist(property)}
+            aria-label={
+              isWishlisted
+                ? `Remove ${property.title} from wishlist`
+                : `Save ${property.title} to wishlist`
+            }
+            aria-pressed={isWishlisted}
+            title={isWishlisted ? 'Remove from Wishlist' : 'Save to Wishlist'}
+          >
+            <HeartIcon filled={isWishlisted} />
+          </button>
+
           <img
             src={activeImage}
             alt={property.title}
@@ -54,9 +101,28 @@ function PropertyCard({ property }: { property: PropertyItem }) {
       <div className="tenant-property-body">
         <div className="tenant-property-top">
           <span className="tenant-property-type">{property.propertyType}</span>
-          <span className="tenant-property-rent">
-            ₹{property.rentAmount.toLocaleString()}/mo
-          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <span className="tenant-property-rent">
+              ₹{property.rentAmount.toLocaleString()}/mo
+            </span>
+            {!activeImage && (
+              <button
+                type="button"
+                className={`tenant-wishlist-btn tenant-wishlist-btn--inline ${
+                  isWishlisted ? 'is-saved' : ''
+                }`}
+                onClick={() => onToggleWishlist(property)}
+                aria-label={
+                  isWishlisted
+                    ? `Remove ${property.title} from wishlist`
+                    : `Save ${property.title} to wishlist`
+                }
+                aria-pressed={isWishlisted}
+              >
+                <HeartIcon filled={isWishlisted} />
+              </button>
+            )}
+          </div>
         </div>
 
         <h3 className="tenant-property-title">{property.title}</h3>
@@ -97,6 +163,8 @@ function PropertyCard({ property }: { property: PropertyItem }) {
 export function TenantPanel({ onLogout }: { onLogout: () => void }) {
   const [activeTab, setActiveTab] = useState<string>('dashboard')
   const [properties, setProperties] = useState<PropertyItem[]>([])
+  const [wishlistProperties, setWishlistProperties] = useState<PropertyItem[]>([])
+  const [wishlistIds, setWishlistIds] = useState<Set<number>>(() => new Set())
   const [searchQuery, setSearchQuery] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -105,8 +173,12 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
     if (showLoader) setIsLoading(true)
     setError(null)
     try {
-      const data = await fetchAllProperties()
-      setProperties(data)
+      const [allProps, savedIds] = await Promise.all([
+        fetchAllProperties(),
+        fetchWishlistIds(),
+      ])
+      setProperties(allProps)
+      setWishlistIds(new Set(savedIds))
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to load properties.'
@@ -116,16 +188,17 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
     }
   }, [])
 
-  // Real-time sync: load immediately on Property Search and poll every 5 seconds
+  // Real-time sync for Property Search
   useEffect(() => {
     if (activeTab !== 'property-search') return
     let active = true
 
     const syncProperties = () => {
-      fetchAllProperties()
-        .then((data) => {
+      Promise.all([fetchAllProperties(), fetchWishlistIds()])
+        .then(([allProps, savedIds]) => {
           if (active) {
-            setProperties(data)
+            setProperties(allProps)
+            setWishlistIds(new Set(savedIds))
             setError(null)
           }
         })
@@ -145,6 +218,64 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
       window.clearInterval(intervalId)
     }
   }, [activeTab])
+
+  // Load user's saved Wishlist when opening the Wishlist tab
+  useEffect(() => {
+    if (activeTab !== 'wishlist') return
+    let active = true
+
+    fetchWishlist()
+      .then((saved) => {
+        if (active) {
+          setWishlistProperties(saved)
+          setWishlistIds(new Set(saved.map((p) => p.id)))
+          setError(null)
+        }
+      })
+      .catch((err) => {
+        if (active) {
+          setError(
+            err instanceof Error ? err.message : 'Unable to load wishlist.'
+          )
+        }
+      })
+
+    return () => {
+      active = false
+    }
+  }, [activeTab])
+
+  const handleToggleWishlist = async (property: PropertyItem) => {
+    setError(null)
+    const currentlySaved = wishlistIds.has(property.id)
+    try {
+      if (currentlySaved) {
+        await removeFromWishlist(property.id)
+        setWishlistIds((prev) => {
+          const next = new Set(prev)
+          next.delete(property.id)
+          return next
+        })
+        setWishlistProperties((prev) =>
+          prev.filter((item) => item.id !== property.id)
+        )
+      } else {
+        await addToWishlist(property.id)
+        setWishlistIds((prev) => {
+          const next = new Set(prev)
+          next.add(property.id)
+          return next
+        })
+        setWishlistProperties((prev) =>
+          prev.some((item) => item.id === property.id) ? prev : [property, ...prev]
+        )
+      }
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to update wishlist.'
+      )
+    }
+  }
 
   const filteredProperties = properties.filter((item) => {
     const q = searchQuery.trim().toLowerCase()
@@ -167,7 +298,10 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
       accentColor="#7c3aed"
       menuItems={TENANT_MENU_ITEMS}
       activeItem={activeTab}
-      onSelectItem={setActiveTab}
+      onSelectItem={(id) => {
+        setActiveTab(id)
+        setError(null)
+      }}
       onLogout={onLogout}
     >
       {activeTab === 'property-search' ? (
@@ -207,7 +341,41 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
           ) : (
             <div className="tenant-property-list">
               {filteredProperties.map((property) => (
-                <PropertyCard key={property.id} property={property} />
+                <PropertyCard
+                  key={property.id}
+                  property={property}
+                  isWishlisted={wishlistIds.has(property.id)}
+                  onToggleWishlist={(p) => void handleToggleWishlist(p)}
+                />
+              ))}
+            </div>
+          )}
+        </section>
+      ) : activeTab === 'wishlist' ? (
+        <section aria-label="Wishlist">
+          {error && (
+            <div className="property-form__banner property-form__banner--error" role="alert">
+              {error}
+            </div>
+          )}
+
+          {wishlistProperties.length === 0 ? (
+            <div className="blank-page-card">
+              <h2>Your Wishlist is Empty</h2>
+              <p>
+                Click the heart icon on any property in Property Search to save
+                it to your wishlist.
+              </p>
+            </div>
+          ) : (
+            <div className="tenant-property-list">
+              {wishlistProperties.map((property) => (
+                <PropertyCard
+                  key={property.id}
+                  property={property}
+                  isWishlisted={true}
+                  onToggleWishlist={(p) => void handleToggleWishlist(p)}
+                />
               ))}
             </div>
           )}

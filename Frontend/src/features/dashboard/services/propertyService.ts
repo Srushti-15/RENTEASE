@@ -64,3 +64,77 @@ export async function fetchAllProperties(): Promise<PropertyItem[]> {
 
   return (await response.json()) as PropertyItem[]
 }
+
+export async function fetchWishlist(): Promise<PropertyItem[]> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/wishlist`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as PropertyItem[]
+}
+
+export async function fetchWishlistIds(): Promise<number[]> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/wishlist/ids`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as number[]
+}
+
+export async function addToWishlist(propertyId: number): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/wishlist/${propertyId}`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+}
+
+export async function removeFromWishlist(propertyId: number): Promise<void> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/wishlist/${propertyId}`, {
+      method: 'DELETE',
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+}
