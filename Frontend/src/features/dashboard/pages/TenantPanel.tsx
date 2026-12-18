@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useAuth } from '../../../hooks/useAuth'
+import { ProfileSection } from '../components/ProfileSection'
 import {
   SidebarPanelLayout,
   type SidebarMenuItem,
@@ -13,6 +15,7 @@ import {
   removeFromWishlist,
 } from '../services/propertyService'
 import type { PropertyItem, RentalRequestItem } from '../types'
+import { CompleteProfilePage } from './CompleteProfilePage'
 import './TenantPanel.css'
 
 const TENANT_MENU_ITEMS: readonly SidebarMenuItem[] = [
@@ -204,6 +207,7 @@ function PropertyCard({
 }
 
 export function TenantPanel({ onLogout }: { onLogout: () => void }) {
+  const { user } = useAuth()
   const [activeTab, setActiveTab] = useState<string>('dashboard')
   const [properties, setProperties] = useState<PropertyItem[]>([])
   const [wishlistProperties, setWishlistProperties] = useState<PropertyItem[]>([])
@@ -428,6 +432,16 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
   const activeLabel =
     TENANT_MENU_ITEMS.find((item) => item.id === activeTab)?.label ?? 'Dashboard'
 
+  if (user && !user.profileCompleted) {
+    return (
+      <CompleteProfilePage
+        accentColor="#7c3aed"
+        roleLabel="Tenant"
+        onLogout={onLogout}
+      />
+    )
+  }
+
   return (
     <SidebarPanelLayout
       panelTitle="Tenant / Rental Panel"
@@ -442,7 +456,9 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
       }}
       onLogout={onLogout}
     >
-      {activeTab === 'property-search' ? (
+      {activeTab === 'profile' ? (
+        <ProfileSection mode="view" accentColor="#7c3aed" />
+      ) : activeTab === 'property-search' ? (
         <section aria-label="Property Search">
           <div className="tenant-search-toolbar">
             <input

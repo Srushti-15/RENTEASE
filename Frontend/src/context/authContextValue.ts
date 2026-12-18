@@ -3,6 +3,7 @@ import type {
   AuthUser,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
 } from '../features/auth/types'
 
 export interface AuthContextValue {
@@ -10,6 +11,7 @@ export interface AuthContextValue {
   token: string | null
   login: (payload: LoginPayload) => Promise<AuthUser>
   register: (payload: RegisterPayload) => Promise<AuthUser>
+  updateUserProfile: (payload: UpdateProfilePayload) => Promise<AuthUser>
   logout: () => void
 }
 

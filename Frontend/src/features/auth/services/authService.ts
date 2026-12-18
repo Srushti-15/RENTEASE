@@ -10,6 +10,7 @@ import type {
   AuthUser,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
   UserRole,
 } from '../types'
 
@@ -104,4 +105,30 @@ export function getCurrentUser(): AuthUser | null {
   const token = getStoredToken()
   if (!token) return null
   return getStoredSession()
+}
+
+export async function updateProfile(
+  payload: UpdateProfilePayload
+): Promise<AuthUser> {
+  const token = getStoredToken()
+  if (!token) {
+    throw new Error('You must be logged in to update your profile.')
+  }
+
+  const response = await apiFetch(`${API_BASE_URL}/api/auth/profile`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+    },
+    body: JSON.stringify(payload),
+  })
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  const updatedUser = (await response.json()) as AuthUser
+  saveStoredSession(updatedUser)
+  return updatedUser
 }

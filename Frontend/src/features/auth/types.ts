@@ -17,6 +17,25 @@ export interface AuthUser {
   companyName?: string | null
   occupation?: string | null
   city?: string | null
+  address?: string | null
+  state?: string | null
+  pincode?: string | null
+  alternatePhone?: string | null
+  bio?: string | null
+  profileCompleted?: boolean
+}
+
+export interface UpdateProfilePayload {
+  name: string
+  phone: string
+  alternatePhone?: string
+  address: string
+  city: string
+  state: string
+  pincode: string
+  companyName?: string
+  occupation?: string
+  bio?: string
 }
 
 export interface AuthResponse {

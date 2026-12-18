@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
+import { ProfileSection } from '../components/ProfileSection'
 import {
   SidebarPanelLayout,
   type SidebarMenuItem,
@@ -15,6 +16,7 @@ import {
   PROPERTY_TYPES,
   type RentalRequestItem,
 } from '../types'
+import { CompleteProfilePage } from './CompleteProfilePage'
 import './OwnerPanel.css'
 
 const OWNER_MENU_ITEMS: readonly SidebarMenuItem[] = [
@@ -258,6 +260,16 @@ export function OwnerPanel({ onLogout }: { onLogout: () => void }) {
   const activeLabel =
     OWNER_MENU_ITEMS.find((item) => item.id === activeTab)?.label ?? 'Dashboard'
 
+  if (user && !user.profileCompleted) {
+    return (
+      <CompleteProfilePage
+        accentColor="#0f766e"
+        roleLabel="Owner"
+        onLogout={onLogout}
+      />
+    )
+  }
+
   return (
     <SidebarPanelLayout
       panelTitle="Owner Panel"
@@ -272,7 +284,9 @@ export function OwnerPanel({ onLogout }: { onLogout: () => void }) {
       }}
       onLogout={onLogout}
     >
-      {activeTab === 'add-property' ? (
+      {activeTab === 'profile' ? (
+        <ProfileSection mode="view" accentColor="#0f766e" />
+      ) : activeTab === 'add-property' ? (
         <section className="property-form-card" aria-label="Add Property">
           <div className="property-form-card__header">
             <h2>Add New Property</h2>

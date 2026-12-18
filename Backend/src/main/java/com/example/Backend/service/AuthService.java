@@ -3,6 +3,7 @@ package com.example.Backend.service;
 import com.example.Backend.dto.AuthResponse;
 import com.example.Backend.dto.LoginRequest;
 import com.example.Backend.dto.RegisterRequest;
+import com.example.Backend.dto.UpdateProfileRequest;
 import com.example.Backend.dto.UserResponse;
 import com.example.Backend.model.Role;
 import com.example.Backend.model.User;
@@ -78,6 +79,7 @@ public class AuthService {
                 .companyName(request.role() == Role.Owner ? companyName : null)
                 .occupation(request.role() == Role.Tenant ? occupation : null)
                 .city(request.role() != Role.Admin ? city : null)
+                .profileCompleted(false)
                 .build();
 
         User savedUser = userRepository.save(user);
@@ -109,6 +111,63 @@ public class AuthService {
 
         String token = jwtService.generateToken(user);
         return new AuthResponse(token, UserResponse.from(user));
+    }
+
+    public UserResponse updateProfile(UpdateProfileRequest request, User currentUser) {
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Profile details are required.");
+        }
+
+        String name = trimOrNull(request.name());
+        String phone = trimOrNull(request.phone());
+        String address = trimOrNull(request.address());
+        String city = trimOrNull(request.city());
+        String state = trimOrNull(request.state());
+        String pincode = trimOrNull(request.pincode());
+
+        if (name == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your full name.");
+        }
+        if (phone == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your phone number.");
+        }
+        if (address == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your address.");
+        }
+        if (city == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your city.");
+        }
+        if (state == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your state.");
+        }
+        if (pincode == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your pincode.");
+        }
+
+        currentUser.setName(name);
+        currentUser.setPhone(phone);
+        currentUser.setAlternatePhone(trimOrNull(request.alternatePhone()));
+        currentUser.setAddress(address);
+        currentUser.setCity(city);
+        currentUser.setState(state);
+        currentUser.setPincode(pincode);
+        currentUser.setBio(trimOrNull(request.bio()));
+
+        if (currentUser.getRole() == Role.Owner) {
+            String companyName = trimOrNull(request.companyName());
+            if (companyName != null) {
+                currentUser.setCompanyName(companyName);
+            }
+        } else if (currentUser.getRole() == Role.Tenant) {
+            String occupation = trimOrNull(request.occupation());
+            if (occupation != null) {
+                currentUser.setOccupation(occupation);
+            }
+        }
+
+        currentUser.setProfileCompleted(true);
+        User saved = userRepository.save(currentUser);
+        return UserResponse.from(saved);
     }
 
     private void validateRoleSpecificFields(

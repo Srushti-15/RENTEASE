@@ -12,7 +12,13 @@ public record UserResponse(
         String adminDepartment,
         String companyName,
         String occupation,
-        String city
+        String city,
+        String address,
+        String state,
+        String pincode,
+        String alternatePhone,
+        String bio,
+        boolean profileCompleted
 ) {
     public static UserResponse from(User user) {
         return new UserResponse(
@@ -24,7 +30,13 @@ public record UserResponse(
                 user.getAdminDepartment(),
                 user.getCompanyName(),
                 user.getOccupation(),
-                user.getCity()
+                user.getCity(),
+                user.getAddress(),
+                user.getState(),
+                user.getPincode(),
+                user.getAlternatePhone(),
+                user.getBio(),
+                Boolean.TRUE.equals(user.getProfileCompleted())
         );
     }
 }

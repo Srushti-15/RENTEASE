@@ -4,11 +4,13 @@ import {
   loginUser,
   logoutUser,
   registerUser,
+  updateProfile,
 } from '../features/auth/services/authService'
 import type {
   AuthUser,
   LoginPayload,
   RegisterPayload,
+  UpdateProfilePayload,
 } from '../features/auth/types'
 import { getStoredToken } from '../services/storage/authStorage'
 import { AuthContext } from './authContextValue'
@@ -31,6 +33,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return auth.user
   }
 
+  const updateUserProfile = async (
+    payload: UpdateProfilePayload
+  ): Promise<AuthUser> => {
+    const updated = await updateProfile(payload)
+    setUser(updated)
+    return updated
+  }
+
   const logout = () => {
     logoutUser()
     setToken(null)
@@ -38,7 +48,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, token, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ user, token, login, register, updateUserProfile, logout }}
+    >
       {children}
     </AuthContext.Provider>
   )

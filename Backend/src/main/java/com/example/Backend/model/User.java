@@ -64,6 +64,24 @@ public class User {
     @Column(name = "CITY", length = 100)
     private String city;
 
+    @Column(name = "ADDRESS", length = 250)
+    private String address;
+
+    @Column(name = "STATE_NAME", length = 100)
+    private String state;
+
+    @Column(name = "PINCODE", length = 20)
+    private String pincode;
+
+    @Column(name = "ALTERNATE_PHONE", length = 30)
+    private String alternatePhone;
+
+    @Column(name = "BIO", length = 500)
+    private String bio;
+
+    @Column(name = "PROFILE_COMPLETED")
+    private Boolean profileCompleted;
+
     @Column(name = "CREATED_AT", nullable = false, updatable = false)
     private Instant createdAt;
 
