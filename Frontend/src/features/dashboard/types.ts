@@ -63,3 +63,33 @@ export const FACILITY_OPTIONS = [
   'Swimming Pool',
   'Pet Friendly',
 ] as const
+
+export type RentalRequestStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+
+export interface RentalRequestItem {
+  id: number
+  propertyId: number
+  propertyTitle: string
+  propertyType: string
+  propertyLocation: string
+  propertyCity: string
+  rentAmount: number
+  ownerId: number
+  ownerName: string
+  ownerEmail: string
+  tenantId: number
+  tenantName: string
+  tenantEmail: string
+  tenantPhone?: string | null
+  moveInDate: string
+  message?: string | null
+  status: RentalRequestStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export interface CreateRentalRequestPayload {
+  propertyId: number
+  moveInDate: string
+  message?: string
+}

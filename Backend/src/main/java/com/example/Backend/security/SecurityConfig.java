@@ -42,6 +42,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/properties").hasRole("OWNER")
                         .requestMatchers(HttpMethod.GET, "/api/properties").authenticated()
                         .requestMatchers("/api/wishlist/**").hasRole("TENANT")
+                        .requestMatchers(HttpMethod.POST, "/api/rental-requests").hasRole("TENANT")
+                        .requestMatchers(HttpMethod.GET, "/api/rental-requests/tenant").hasRole("TENANT")
+                        .requestMatchers(HttpMethod.GET, "/api/rental-requests/owner").hasRole("OWNER")
+                        .requestMatchers(HttpMethod.PATCH, "/api/rental-requests/*/status").hasRole("OWNER")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

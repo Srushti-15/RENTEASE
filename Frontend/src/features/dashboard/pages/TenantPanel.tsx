@@ -1,16 +1,18 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState, type FormEvent } from 'react'
 import {
   SidebarPanelLayout,
   type SidebarMenuItem,
 } from '../components/SidebarPanelLayout'
 import {
   addToWishlist,
+  createRentalRequest,
   fetchAllProperties,
+  fetchTenantRentalRequests,
   fetchWishlist,
   fetchWishlistIds,
   removeFromWishlist,
 } from '../services/propertyService'
-import type { PropertyItem } from '../types'
+import type { PropertyItem, RentalRequestItem } from '../types'
 import './TenantPanel.css'
 
 const TENANT_MENU_ITEMS: readonly SidebarMenuItem[] = [
@@ -41,14 +43,29 @@ function HeartIcon({ filled }: { filled: boolean }) {
   )
 }
 
+function getStatusBadgeClass(status: RentalRequestItem['status']): string {
+  switch (status) {
+    case 'ACCEPTED':
+      return 'request-status-badge request-status-badge--accepted'
+    case 'REJECTED':
+      return 'request-status-badge request-status-badge--rejected'
+    default:
+      return 'request-status-badge request-status-badge--pending'
+  }
+}
+
 function PropertyCard({
   property,
   isWishlisted,
+  existingRequest,
   onToggleWishlist,
+  onSendRentalRequest,
 }: {
   property: PropertyItem
   isWishlisted: boolean
+  existingRequest?: RentalRequestItem
   onToggleWishlist: (property: PropertyItem) => void
+  onSendRentalRequest: (property: PropertyItem) => void
 }) {
   const [selectedImageIdx, setSelectedImageIdx] = useState(0)
   const images = property.images ?? []
@@ -151,9 +168,35 @@ function PropertyCard({
         )}
 
         <div className="tenant-property-owner">
-          <strong>Owner:</strong> {property.ownerName}
-          {property.ownerPhone ? ` (${property.ownerPhone})` : ''} &bull;{' '}
-          {property.ownerEmail}
+          <div>
+            <strong>Owner:</strong> {property.ownerName}
+            {property.ownerPhone ? ` (${property.ownerPhone})` : ''} &bull;{' '}
+            {property.ownerEmail}
+          </div>
+
+          {existingRequest ? (
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '8px',
+              }}
+            >
+              <span>Rental Request Status:</span>
+              <span className={getStatusBadgeClass(existingRequest.status)}>
+                {existingRequest.status}
+              </span>
+            </div>
+          ) : (
+            <button
+              type="button"
+              className="tenant-request-btn"
+              onClick={() => onSendRentalRequest(property)}
+            >
+              Send Rental Request
+            </button>
+          )}
         </div>
       </div>
     </article>
@@ -165,20 +208,30 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
   const [properties, setProperties] = useState<PropertyItem[]>([])
   const [wishlistProperties, setWishlistProperties] = useState<PropertyItem[]>([])
   const [wishlistIds, setWishlistIds] = useState<Set<number>>(() => new Set())
+  const [rentalRequests, setRentalRequests] = useState<RentalRequestItem[]>([])
   const [searchQuery, setSearchQuery] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [bookingSuccess, setBookingSuccess] = useState<string | null>(null)
+
+  // Booking form state
+  const [selectedPropertyId, setSelectedPropertyId] = useState<string>('')
+  const [moveInDate, setMoveInDate] = useState('')
+  const [requestMessage, setRequestMessage] = useState('')
+  const [isSendingRequest, setIsSendingRequest] = useState(false)
 
   const loadProperties = useCallback(async (showLoader = false) => {
     if (showLoader) setIsLoading(true)
     setError(null)
     try {
-      const [allProps, savedIds] = await Promise.all([
+      const [allProps, savedIds, sentRequests] = await Promise.all([
         fetchAllProperties(),
         fetchWishlistIds(),
+        fetchTenantRentalRequests(),
       ])
       setProperties(allProps)
       setWishlistIds(new Set(savedIds))
+      setRentalRequests(sentRequests)
     } catch (err) {
       setError(
         err instanceof Error ? err.message : 'Unable to load properties.'
@@ -194,11 +247,16 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
     let active = true
 
     const syncProperties = () => {
-      Promise.all([fetchAllProperties(), fetchWishlistIds()])
-        .then(([allProps, savedIds]) => {
+      Promise.all([
+        fetchAllProperties(),
+        fetchWishlistIds(),
+        fetchTenantRentalRequests(),
+      ])
+        .then(([allProps, savedIds, sentRequests]) => {
           if (active) {
             setProperties(allProps)
             setWishlistIds(new Set(savedIds))
+            setRentalRequests(sentRequests)
             setError(null)
           }
         })
@@ -224,11 +282,12 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
     if (activeTab !== 'wishlist') return
     let active = true
 
-    fetchWishlist()
-      .then((saved) => {
+    Promise.all([fetchWishlist(), fetchTenantRentalRequests()])
+      .then(([saved, sentRequests]) => {
         if (active) {
           setWishlistProperties(saved)
           setWishlistIds(new Set(saved.map((p) => p.id)))
+          setRentalRequests(sentRequests)
           setError(null)
         }
       })
@@ -242,6 +301,37 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
 
     return () => {
       active = false
+    }
+  }, [activeTab])
+
+  // Load properties & sent requests in Booking and Booking Tracking tabs (with 5s polling for live Accept/Reject updates)
+  useEffect(() => {
+    if (activeTab !== 'booking' && activeTab !== 'booking-tracking') return
+    let active = true
+
+    const syncBookingData = () => {
+      Promise.all([fetchAllProperties(), fetchTenantRentalRequests()])
+        .then(([allProps, sentRequests]) => {
+          if (active) {
+            setProperties(allProps)
+            setRentalRequests(sentRequests)
+            setError(null)
+          }
+        })
+        .catch((err) => {
+          if (active) {
+            setError(
+              err instanceof Error ? err.message : 'Unable to load booking data.'
+            )
+          }
+        })
+    }
+
+    syncBookingData()
+    const intervalId = window.setInterval(syncBookingData, 5000)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
     }
   }, [activeTab])
 
@@ -277,6 +367,53 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
     }
   }
 
+  const handleOpenBookingForProperty = (property: PropertyItem) => {
+    setSelectedPropertyId(String(property.id))
+    setError(null)
+    setBookingSuccess(null)
+    setActiveTab('booking')
+  }
+
+  const handleSendBookingRequest = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    setError(null)
+    setBookingSuccess(null)
+
+    const propertyId = Number(selectedPropertyId)
+    if (!propertyId) {
+      setError('Please select a property.')
+      return
+    }
+    if (!moveInDate) {
+      setError('Please select your preferred move-in date.')
+      return
+    }
+
+    setIsSendingRequest(true)
+    try {
+      const created = await createRentalRequest({
+        propertyId,
+        moveInDate,
+        message: requestMessage.trim() || undefined,
+      })
+      setRentalRequests((prev) => [created, ...prev])
+      setMoveInDate('')
+      setRequestMessage('')
+      setBookingSuccess(
+        `Rental request sent to ${created.ownerName} for "${created.propertyTitle}".`
+      )
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to send rental request.'
+      )
+    } finally {
+      setIsSendingRequest(false)
+    }
+  }
+
+  const getLatestRequestForProperty = (propertyId: number) =>
+    rentalRequests.find((req) => req.propertyId === propertyId)
+
   const filteredProperties = properties.filter((item) => {
     const q = searchQuery.trim().toLowerCase()
     if (!q) return true
@@ -294,13 +431,14 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
   return (
     <SidebarPanelLayout
       panelTitle="Tenant / Rental Panel"
-      panelSubtitle="Search available rental properties, save favorites, and track bookings"
+      panelSubtitle="Search available rental properties, save favorites, and send rental requests"
       accentColor="#7c3aed"
       menuItems={TENANT_MENU_ITEMS}
       activeItem={activeTab}
       onSelectItem={(id) => {
         setActiveTab(id)
         setError(null)
+        setBookingSuccess(null)
       }}
       onLogout={onLogout}
     >
@@ -345,7 +483,9 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
                   key={property.id}
                   property={property}
                   isWishlisted={wishlistIds.has(property.id)}
+                  existingRequest={getLatestRequestForProperty(property.id)}
                   onToggleWishlist={(p) => void handleToggleWishlist(p)}
+                  onSendRentalRequest={handleOpenBookingForProperty}
                 />
               ))}
             </div>
@@ -374,11 +514,276 @@ export function TenantPanel({ onLogout }: { onLogout: () => void }) {
                   key={property.id}
                   property={property}
                   isWishlisted={true}
+                  existingRequest={getLatestRequestForProperty(property.id)}
                   onToggleWishlist={(p) => void handleToggleWishlist(p)}
+                  onSendRentalRequest={handleOpenBookingForProperty}
                 />
               ))}
             </div>
           )}
+        </section>
+      ) : activeTab === 'booking' ? (
+        <section aria-label="Booking">
+          {error && (
+            <div className="property-form__banner property-form__banner--error" role="alert">
+              {error}
+            </div>
+          )}
+          {bookingSuccess && (
+            <div className="property-form__banner property-form__banner--success" role="status">
+              {bookingSuccess}
+            </div>
+          )}
+
+          <div className="tenant-booking-grid">
+            <div className="tenant-booking-card">
+              <h2>Send Rental Request</h2>
+              <p>
+                Choose a property you like and send a rental request directly to
+                the owner.
+              </p>
+
+              <form
+                className="tenant-booking-form"
+                onSubmit={handleSendBookingRequest}
+                noValidate
+              >
+                <div className="tenant-booking-field">
+                  <label htmlFor="booking-property">Select Property</label>
+                  <select
+                    id="booking-property"
+                    value={selectedPropertyId}
+                    onChange={(e) => setSelectedPropertyId(e.target.value)}
+                    required
+                  >
+                    <option value="">-- Choose a property --</option>
+                    {properties.map((prop) => (
+                      <option key={prop.id} value={String(prop.id)}>
+                        {prop.title} — {prop.city} (₹
+                        {prop.rentAmount.toLocaleString()}/mo)
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div className="tenant-booking-field">
+                  <label htmlFor="booking-movein">Preferred Move-in Date</label>
+                  <input
+                    id="booking-movein"
+                    type="date"
+                    value={moveInDate}
+                    onChange={(e) => setMoveInDate(e.target.value)}
+                    required
+                  />
+                </div>
+
+                <div className="tenant-booking-field">
+                  <label htmlFor="booking-message">
+                    Message to Owner (Optional)
+                  </label>
+                  <textarea
+                    id="booking-message"
+                    rows={3}
+                    placeholder="Introduce yourself, family size, or lease duration..."
+                    value={requestMessage}
+                    onChange={(e) => setRequestMessage(e.target.value)}
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="tenant-request-btn"
+                  disabled={isSendingRequest}
+                >
+                  {isSendingRequest
+                    ? 'Sending Request...'
+                    : 'Send Rental Request'}
+                </button>
+              </form>
+            </div>
+
+            <div className="tenant-booking-card">
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                  marginBottom: '6px',
+                }}
+              >
+                <h2 style={{ margin: 0 }}>My Rental Requests</h2>
+                <button
+                  type="button"
+                  className="tenant-refresh-btn"
+                  style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                  onClick={() => {
+                    fetchTenantRentalRequests()
+                      .then((sentRequests) => {
+                        setRentalRequests(sentRequests)
+                        setError(null)
+                      })
+                      .catch((err) => {
+                        setError(
+                          err instanceof Error
+                            ? err.message
+                            : 'Unable to refresh rental requests.'
+                        )
+                      })
+                  }}
+                >
+                  Refresh Status
+                </button>
+              </div>
+              <p>
+                Track whether the property owner has accepted or rejected your
+                requests.
+              </p>
+
+              {rentalRequests.length === 0 ? (
+                <div className="blank-page-card" style={{ padding: '28px 16px' }}>
+                  <p>You have not sent any rental requests yet.</p>
+                </div>
+              ) : (
+                <div className="tenant-requests-list">
+                  {rentalRequests.map((req) => (
+                    <div className="tenant-request-item" key={req.id}>
+                      <div className="tenant-request-item__top">
+                        <h3 className="tenant-request-item__title">
+                          {req.propertyTitle}
+                        </h3>
+                        <span className={getStatusBadgeClass(req.status)}>
+                          {req.status}
+                        </span>
+                      </div>
+                      <p className="tenant-request-item__meta">
+                        {req.propertyLocation}, {req.propertyCity} &bull; ₹
+                        {req.rentAmount.toLocaleString()}/mo
+                      </p>
+                      <p className="tenant-request-item__meta">
+                        <strong>Move-in Date:</strong> {req.moveInDate} &bull;{' '}
+                        <strong>Owner:</strong> {req.ownerName}
+                      </p>
+                      {req.message && (
+                        <p className="tenant-request-item__meta">
+                          <strong>Message:</strong> {req.message}
+                        </p>
+                      )}
+                      <p
+                        className={`tenant-request-notice tenant-request-notice--${req.status.toLowerCase()}`}
+                      >
+                        {req.status === 'ACCEPTED'
+                          ? 'Accepted: The owner accepted your rental request.'
+                          : req.status === 'REJECTED'
+                            ? 'Rejected: The owner rejected your rental request.'
+                            : 'Pending: Waiting for the owner to accept or reject.'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+      ) : activeTab === 'booking-tracking' ? (
+        <section aria-label="Booking Tracking">
+          {error && (
+            <div className="property-form__banner property-form__banner--error" role="alert">
+              {error}
+            </div>
+          )}
+
+          <div className="tenant-booking-card">
+            <div
+              style={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: '10px',
+                marginBottom: '6px',
+              }}
+            >
+              <h2 style={{ margin: 0 }}>Booking Tracking</h2>
+              <button
+                type="button"
+                className="tenant-refresh-btn"
+                style={{ padding: '6px 12px', fontSize: '12.5px' }}
+                onClick={() => {
+                  fetchTenantRentalRequests()
+                    .then((sentRequests) => {
+                      setRentalRequests(sentRequests)
+                      setError(null)
+                    })
+                    .catch((err) => {
+                      setError(
+                        err instanceof Error
+                          ? err.message
+                          : 'Unable to refresh booking tracking.'
+                      )
+                    })
+                }}
+              >
+                Refresh Status
+              </button>
+            </div>
+            <p>
+              View rental requests that have been accepted or rejected by the
+              property owner.
+            </p>
+
+            {(() => {
+              const respondedRequests = rentalRequests.filter(
+                (req) => req.status === 'ACCEPTED' || req.status === 'REJECTED'
+              )
+              if (respondedRequests.length === 0) {
+                return (
+                  <div className="blank-page-card" style={{ padding: '28px 16px' }}>
+                    <h2>No Accepted or Rejected Requests Yet</h2>
+                    <p>
+                      Once a property owner accepts or rejects your rental
+                      request, it will appear here.
+                    </p>
+                  </div>
+                )
+              }
+              return (
+                <div className="tenant-requests-list">
+                  {respondedRequests.map((req) => (
+                    <div className="tenant-request-item" key={req.id}>
+                      <div className="tenant-request-item__top">
+                        <h3 className="tenant-request-item__title">
+                          {req.propertyTitle}
+                        </h3>
+                        <span className={getStatusBadgeClass(req.status)}>
+                          {req.status}
+                        </span>
+                      </div>
+                      <p className="tenant-request-item__meta">
+                        {req.propertyLocation}, {req.propertyCity} &bull; ₹
+                        {req.rentAmount.toLocaleString()}/mo
+                      </p>
+                      <p className="tenant-request-item__meta">
+                        <strong>Move-in Date:</strong> {req.moveInDate} &bull;{' '}
+                        <strong>Owner:</strong> {req.ownerName} ({req.ownerEmail})
+                      </p>
+                      {req.message && (
+                        <p className="tenant-request-item__meta">
+                          <strong>Your Message:</strong> {req.message}
+                        </p>
+                      )}
+                      <p
+                        className={`tenant-request-notice tenant-request-notice--${req.status.toLowerCase()}`}
+                      >
+                        {req.status === 'ACCEPTED'
+                          ? 'Accepted: The owner accepted your rental request.'
+                          : 'Rejected: The owner rejected your rental request.'}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )
+            })()}
+          </div>
         </section>
       ) : (
         <section className="blank-page-card" aria-label={activeLabel}>

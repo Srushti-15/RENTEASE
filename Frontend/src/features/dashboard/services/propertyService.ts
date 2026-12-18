@@ -1,6 +1,11 @@
 import { API_BASE_URL } from '../../../config/api'
 import { getStoredToken } from '../../../services/storage/authStorage'
-import type { CreatePropertyPayload, PropertyItem } from '../types'
+import type {
+  CreatePropertyPayload,
+  CreateRentalRequestPayload,
+  PropertyItem,
+  RentalRequestItem,
+} from '../types'
 
 async function parseErrorMessage(response: Response): Promise<string> {
   try {
@@ -137,4 +142,92 @@ export async function removeFromWishlist(propertyId: number): Promise<void> {
   if (!response.ok) {
     throw new Error(await parseErrorMessage(response))
   }
+}
+
+export async function createRentalRequest(
+  payload: CreateRentalRequestPayload
+): Promise<RentalRequestItem> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/rental-requests`, {
+      method: 'POST',
+      headers: getAuthHeaders(),
+      body: JSON.stringify(payload),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as RentalRequestItem
+}
+
+export async function fetchTenantRentalRequests(): Promise<RentalRequestItem[]> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/rental-requests/tenant`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as RentalRequestItem[]
+}
+
+export async function fetchOwnerRentalRequests(): Promise<RentalRequestItem[]> {
+  let response: Response
+  try {
+    response = await fetch(`${API_BASE_URL}/api/rental-requests/owner`, {
+      headers: getAuthHeaders(),
+    })
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as RentalRequestItem[]
+}
+
+export async function updateRentalRequestStatus(
+  requestId: number,
+  status: 'ACCEPTED' | 'REJECTED'
+): Promise<RentalRequestItem> {
+  let response: Response
+  try {
+    response = await fetch(
+      `${API_BASE_URL}/api/rental-requests/${requestId}/status`,
+      {
+        method: 'PATCH',
+        headers: getAuthHeaders(),
+        body: JSON.stringify({ status }),
+      }
+    )
+  } catch {
+    throw new Error(
+      `Cannot connect to the RentEase backend server (${API_BASE_URL}). Please make sure the Backend is running.`
+    )
+  }
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  return (await response.json()) as RentalRequestItem
 }

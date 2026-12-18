@@ -1,14 +1,19 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
 import {
   SidebarPanelLayout,
   type SidebarMenuItem,
 } from '../components/SidebarPanelLayout'
-import { createProperty } from '../services/propertyService'
+import {
+  createProperty,
+  fetchOwnerRentalRequests,
+  updateRentalRequestStatus,
+} from '../services/propertyService'
 import {
   FACILITY_OPTIONS,
   FURNISHING_OPTIONS,
   PROPERTY_TYPES,
+  type RentalRequestItem,
 } from '../types'
 import './OwnerPanel.css'
 
@@ -82,6 +87,63 @@ export function OwnerPanel({ onLogout }: { onLogout: () => void }) {
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [rentalRequests, setRentalRequests] = useState<RentalRequestItem[]>([])
+  const [updatingRequestId, setUpdatingRequestId] = useState<number | null>(null)
+
+  useEffect(() => {
+    if (activeTab !== 'rental-requests') return
+    let active = true
+
+    const syncRequests = () => {
+      fetchOwnerRentalRequests()
+        .then((data) => {
+          if (active) {
+            setRentalRequests(data)
+            setError(null)
+          }
+        })
+        .catch((err) => {
+          if (active) {
+            setError(
+              err instanceof Error
+                ? err.message
+                : 'Unable to load rental requests.'
+            )
+          }
+        })
+    }
+
+    syncRequests()
+    const intervalId = window.setInterval(syncRequests, 5000)
+    return () => {
+      active = false
+      window.clearInterval(intervalId)
+    }
+  }, [activeTab])
+
+  const handleRequestAction = async (
+    requestId: number,
+    status: 'ACCEPTED' | 'REJECTED'
+  ) => {
+    setError(null)
+    setSuccess(null)
+    setUpdatingRequestId(requestId)
+    try {
+      const updated = await updateRentalRequestStatus(requestId, status)
+      setRentalRequests((prev) =>
+        prev.map((item) => (item.id === updated.id ? updated : item))
+      )
+      setSuccess(
+        `Rental request from ${updated.tenantName} has been ${status.toLowerCase()}.`
+      )
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Unable to update request status.'
+      )
+    } finally {
+      setUpdatingRequestId(null)
+    }
+  }
 
   const toggleFacility = (facility: string) => {
     setForm((prev) => ({
@@ -465,6 +527,112 @@ export function OwnerPanel({ onLogout }: { onLogout: () => void }) {
               </button>
             </div>
           </form>
+        </section>
+      ) : activeTab === 'rental-requests' ? (
+        <section aria-label="Rental Requests">
+          <div className="owner-requests-toolbar">
+            <h2>Incoming Rental Requests</h2>
+            <button
+              type="button"
+              className="property-btn property-btn--save"
+              onClick={() => {
+                fetchOwnerRentalRequests()
+                  .then((data) => {
+                    setRentalRequests(data)
+                    setError(null)
+                  })
+                  .catch((err) => {
+                    setError(
+                      err instanceof Error
+                        ? err.message
+                        : 'Unable to load rental requests.'
+                    )
+                  })
+              }}
+            >
+              Refresh Requests
+            </button>
+          </div>
+
+          {error && (
+            <div className="property-form__banner property-form__banner--error" role="alert">
+              {error}
+            </div>
+          )}
+          {success && (
+            <div className="property-form__banner property-form__banner--success" role="status">
+              {success}
+            </div>
+          )}
+
+          {rentalRequests.length === 0 ? (
+            <div className="blank-page-card">
+              <h2>No Rental Requests Yet</h2>
+              <p>
+                When a tenant sends a rental request for one of your properties,
+                it will appear here for you to accept or reject.
+              </p>
+            </div>
+          ) : (
+            <div className="owner-requests-list">
+              {rentalRequests.map((req) => (
+                <article className="owner-request-card" key={req.id}>
+                  <div className="owner-request-card__top">
+                    <h3 className="owner-request-card__title">
+                      {req.propertyTitle}
+                    </h3>
+                    <span
+                      className={`request-status-badge request-status-badge--${req.status.toLowerCase()}`}
+                    >
+                      {req.status}
+                    </span>
+                  </div>
+
+                  <p className="owner-request-card__meta">
+                    {req.propertyLocation}, {req.propertyCity} &bull; ₹
+                    {req.rentAmount.toLocaleString()}/mo
+                  </p>
+                  <p className="owner-request-card__meta">
+                    <strong>Tenant:</strong> {req.tenantName} ({req.tenantEmail})
+                    {req.tenantPhone ? ` • ${req.tenantPhone}` : ''}
+                  </p>
+                  <p className="owner-request-card__meta">
+                    <strong>Preferred Move-in Date:</strong> {req.moveInDate}
+                  </p>
+                  {req.message && (
+                    <p className="owner-request-card__meta">
+                      <strong>Message:</strong> {req.message}
+                    </p>
+                  )}
+
+                  {req.status === 'PENDING' && (
+                    <div className="owner-request-actions">
+                      <button
+                        type="button"
+                        className="owner-btn-accept"
+                        disabled={updatingRequestId === req.id}
+                        onClick={() =>
+                          void handleRequestAction(req.id, 'ACCEPTED')
+                        }
+                      >
+                        {updatingRequestId === req.id ? 'Updating...' : 'Accept'}
+                      </button>
+                      <button
+                        type="button"
+                        className="owner-btn-reject"
+                        disabled={updatingRequestId === req.id}
+                        onClick={() =>
+                          void handleRequestAction(req.id, 'REJECTED')
+                        }
+                      >
+                        {updatingRequestId === req.id ? 'Updating...' : 'Reject'}
+                      </button>
+                    </div>
+                  )}
+                </article>
+              ))}
+            </div>
+          )}
         </section>
       ) : (
         <section className="blank-page-card" aria-label={activeLabel}>
