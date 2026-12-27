@@ -10,6 +10,7 @@ export interface AuthContextValue {
   user: AuthUser | null
   token: string | null
   login: (payload: LoginPayload) => Promise<AuthUser>
+  adminLogin: (payload: LoginPayload) => Promise<AuthUser>
   register: (payload: RegisterPayload) => Promise<AuthUser>
   updateUserProfile: (payload: UpdateProfilePayload) => Promise<AuthUser>
   logout: () => void

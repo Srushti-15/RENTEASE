@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import {
   getCurrentUser,
+  loginAdmin,
   loginUser,
   logoutUser,
   registerUser,
@@ -21,6 +22,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (payload: LoginPayload): Promise<AuthUser> => {
     const auth = await loginUser(payload)
+    setToken(auth.token)
+    setUser(auth.user)
+    return auth.user
+  }
+
+  const adminLogin = async (payload: LoginPayload): Promise<AuthUser> => {
+    const auth = await loginAdmin(payload)
     setToken(auth.token)
     setUser(auth.user)
     return auth.user
@@ -49,7 +57,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return (
     <AuthContext.Provider
-      value={{ user, token, login, register, updateUserProfile, logout }}
+      value={{
+        user,
+        token,
+        login,
+        adminLogin,
+        register,
+        updateUserProfile,
+        logout,
+      }}
     >
       {children}
     </AuthContext.Provider>

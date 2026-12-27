@@ -15,4 +15,5 @@ public interface RentalRequestRepository extends JpaRepository<RentalRequest, Lo
             Long propertyId,
             RentalRequestStatus status
     );
+    void deleteAllByPropertyId(Long propertyId);
 }

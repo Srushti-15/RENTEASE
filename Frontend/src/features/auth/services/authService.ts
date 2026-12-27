@@ -68,6 +68,23 @@ export async function loginUser(payload: LoginPayload): Promise<AuthResponse> {
   return data
 }
 
+export async function loginAdmin(payload: LoginPayload): Promise<AuthResponse> {
+  const response = await apiFetch(`${API_BASE_URL}/api/auth/admin/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+
+  if (!response.ok) {
+    throw new Error(await parseErrorMessage(response))
+  }
+
+  const data = (await response.json()) as AuthResponse
+  saveStoredToken(data.token)
+  saveStoredSession(data.user)
+  return data
+}
+
 export async function fetchRolePanelInfo(
   role: UserRole
 ): Promise<{ panel: string; message: string; user: AuthUser }> {

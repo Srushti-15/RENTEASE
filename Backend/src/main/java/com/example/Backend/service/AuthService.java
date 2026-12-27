@@ -113,6 +113,32 @@ public class AuthService {
         return new AuthResponse(token, UserResponse.from(user));
     }
 
+    public AuthResponse loginAdmin(LoginRequest request) {
+        if (request == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Email and password are required.");
+        }
+
+        String email = trimOrNull(request.email());
+        String password = request.password();
+
+        if (email == null || !email.equalsIgnoreCase("admin@gmail.com")) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid admin email or password.");
+        }
+        if (password == null || password.isEmpty()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Please enter your password.");
+        }
+
+        User admin = userRepository.findByEmailIgnoreCase("admin@gmail.com")
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid admin email or password."));
+
+        if (admin.getRole() != Role.Admin || !passwordEncoder.matches(password, admin.getPasswordHash())) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid admin email or password.");
+        }
+
+        String token = jwtService.generateToken(admin);
+        return new AuthResponse(token, UserResponse.from(admin));
+    }
+
     public UserResponse updateProfile(UpdateProfileRequest request, User currentUser) {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Profile details are required.");

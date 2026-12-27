@@ -82,6 +82,12 @@ public class User {
     @Column(name = "PROFILE_COMPLETED")
     private Boolean profileCompleted;
 
+    @Column(name = "VERIFICATION_STATUS", length = 20)
+    private String verificationStatus;
+
+    @Column(name = "ACCOUNT_STATUS", length = 20)
+    private String accountStatus;
+
     @Column(name = "CREATED_AT", nullable = false, updatable = false)
     private Instant createdAt;
 

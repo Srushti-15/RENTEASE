@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { AdminLoginPage } from '../features/admin/pages/AdminLoginPage'
 import { ROLE_ROUTE_MAP, type AuthUser, type UserRole } from '../features/auth/types'
 import { AdminPanel } from '../features/dashboard/pages/AdminPanel'
 import { OwnerPanel } from '../features/dashboard/pages/OwnerPanel'
@@ -35,23 +36,31 @@ export function AppRouter() {
   const effectiveHash = user && hash === '#/' ? ROLE_ROUTE_MAP[user.role] : hash
 
   useEffect(() => {
-    const targetHash = user ? effectiveHash : '#/'
+    const targetHash = user
+      ? effectiveHash
+      : hash === '#/admin-login' || hash === '#/admin'
+        ? '#/admin-login'
+        : '#/'
     if (window.location.hash !== targetHash) {
       window.history.replaceState(null, '', targetHash)
     }
-  }, [effectiveHash, user])
+  }, [effectiveHash, hash, user])
 
   const handleAuthenticated = (authenticatedUser: AuthUser) => {
     setHash(ROLE_ROUTE_MAP[authenticatedUser.role])
   }
 
   const handleLogout = () => {
+    const wasAdmin = user?.role === 'Admin'
     logout()
-    setHash('#/')
+    setHash(wasAdmin ? '#/admin-login' : '#/')
   }
 
-  // Unauthenticated users are always kept on the main poster / auth page.
+  // Unauthenticated users: Admin routes show AdminLoginPage; others show HomePage.
   if (!user) {
+    if (hash === '#/admin-login' || hash === '#/admin') {
+      return <AdminLoginPage onAuthenticated={handleAuthenticated} />
+    }
     return <HomePage onAuthenticated={handleAuthenticated} />
   }
 

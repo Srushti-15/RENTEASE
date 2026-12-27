@@ -20,6 +20,9 @@ export function HomePage({ onAuthenticated }: HomePageProps) {
           <span className="home-poster__dot" aria-hidden="true" />
           RentEase Property Portal
         </div>
+        <a href="#/admin-login" className="home-poster__admin-link">
+          Admin Login
+        </a>
       </header>
 
       <section className="home-poster__center">

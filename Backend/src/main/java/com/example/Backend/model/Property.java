@@ -87,6 +87,9 @@ public class Property {
     @Column(name = "OWNER_PHONE", length = 30)
     private String ownerPhone;
 
+    @Column(name = "APPROVAL_STATUS", length = 20)
+    private String approvalStatus;
+
     @Column(name = "CREATED_AT", nullable = false, updatable = false)
     private Instant createdAt;
 

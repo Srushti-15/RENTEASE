@@ -9,4 +9,5 @@ import java.util.Optional;
 public interface WishlistRepository extends JpaRepository<WishlistItem, Long> {
     List<WishlistItem> findAllByTenantIdOrderByCreatedAtDesc(Long tenantId);
     Optional<WishlistItem> findByTenantIdAndPropertyId(Long tenantId, Long propertyId);
+    void deleteAllByPropertyId(Long propertyId);
 }
