@@ -1,5 +1,6 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import { useAuth } from '../../../hooks/useAuth'
+import { ManagePropertySection } from '../components/ManagePropertySection'
 import { ProfileSection } from '../components/ProfileSection'
 import {
   SidebarPanelLayout,
@@ -286,6 +287,8 @@ export function OwnerPanel({ onLogout }: { onLogout: () => void }) {
     >
       {activeTab === 'profile' ? (
         <ProfileSection mode="view" accentColor="#0f766e" />
+      ) : activeTab === 'manage-property' ? (
+        <ManagePropertySection />
       ) : activeTab === 'add-property' ? (
         <section className="property-form-card" aria-label="Add Property">
           <div className="property-form-card__header">

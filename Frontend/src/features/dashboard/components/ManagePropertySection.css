@@ -1,0 +1,208 @@
+.manage-prop-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  flex-wrap: wrap;
+}
+
+.manage-prop-toolbar h2 {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.manage-prop-toolbar p {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: #64748b;
+}
+
+.manage-prop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  gap: 18px;
+}
+
+.manage-prop-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  display: flex;
+  flex-direction: column;
+}
+
+.manage-prop-image-wrap {
+  position: relative;
+  height: 195px;
+  background: #e2e8f0;
+}
+
+.manage-prop-image-wrap img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.manage-prop-status {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.manage-prop-status--available {
+  background: #d1fae5;
+  color: #047857;
+}
+
+.manage-prop-status--unavailable {
+  background: #fee2e2;
+  color: #b91c1c;
+}
+
+.manage-prop-body {
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+}
+
+.manage-prop-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.manage-prop-type {
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #f0fdfa;
+  color: #0f766e;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.manage-prop-rent {
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.manage-prop-title {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.manage-prop-location {
+  margin: 0;
+  font-size: 13.5px;
+  color: #475569;
+}
+
+.manage-prop-specs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.manage-prop-specs span {
+  padding: 4px 9px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.manage-prop-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: #475569;
+  line-height: 1.5;
+}
+
+.manage-prop-actions {
+  margin-top: auto;
+  padding-top: 12px;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.manage-prop-btn {
+  flex: 1;
+  min-width: 90px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #0f172a;
+}
+
+.manage-prop-btn--edit {
+  border-color: #0f766e;
+  color: #0f766e;
+}
+
+.manage-prop-btn--edit:hover {
+  background: #f0fdfa;
+}
+
+.manage-prop-btn--avail {
+  border-color: #2563eb;
+  color: #1d4ed8;
+}
+
+.manage-prop-btn--avail:hover {
+  background: #eff6ff;
+}
+
+.manage-prop-btn--delete {
+  border-color: #fecaca;
+  background: #fef2f2;
+  color: #b91c1c;
+}
+
+.manage-prop-btn--delete:hover {
+  background: #fee2e2;
+}
+
+.manage-prop-confirm {
+  margin-top: 8px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.manage-prop-confirm p {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #991b1b;
+}
+
+.manage-prop-confirm__btns {
+  display: flex;
+  gap: 8px;
+}

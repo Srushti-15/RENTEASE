@@ -17,6 +17,7 @@ export interface PropertyItem {
   ownerName: string
   ownerEmail: string
   ownerPhone?: string | null
+  availabilityStatus?: 'Available' | 'Not Available'
   createdAt: string
 }
 

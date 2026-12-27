@@ -26,6 +26,7 @@ public record PropertyResponse(
         String ownerName,
         String ownerEmail,
         String ownerPhone,
+        String availabilityStatus,
         Instant createdAt
 ) {
     public static PropertyResponse from(Property property) {
@@ -41,6 +42,10 @@ public record PropertyResponse(
                 : property.getImages().stream()
                         .map(PropertyImage::getImageData)
                         .toList();
+
+        String availability = "NOT_AVAILABLE".equalsIgnoreCase(property.getApprovalStatus())
+                ? "Not Available"
+                : "Available";
 
         return new PropertyResponse(
                 property.getId(),
@@ -61,6 +66,7 @@ public record PropertyResponse(
                 property.getOwnerName(),
                 property.getOwnerEmail(),
                 property.getOwnerPhone(),
+                availability,
                 property.getCreatedAt()
         );
     }

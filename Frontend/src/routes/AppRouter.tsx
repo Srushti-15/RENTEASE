@@ -51,9 +51,8 @@ export function AppRouter() {
   }
 
   const handleLogout = () => {
-    const wasAdmin = user?.role === 'Admin'
     logout()
-    setHash(wasAdmin ? '#/admin-login' : '#/')
+    setHash('#/')
   }
 
   // Unauthenticated users: Admin routes show AdminLoginPage; others show HomePage.
